@@ -189,7 +189,7 @@ private struct PriorityQueueListView: View {
         let entries = controller.config.priorityList(for: direction)
         let connected = controller.connectedDevices(for: direction)
         let connectedMap = Dictionary(uniqueKeysWithValues: connected.map { ($0.uid, $0) })
-        let duplicateNames = computeDuplicateNames(entries: entries, connectedMap: connectedMap)
+        let nameCounts = countDeviceNames(entries: entries, connectedMap: connectedMap)
         let currentUID = direction == .output ? controller.currentOutputUID : controller.currentInputUID
         let unknownConnected = controller.unknownConnectedDevices(for: direction)
 
@@ -232,7 +232,7 @@ private struct PriorityQueueListView: View {
                         let displayName = liveDevice?.name ?? cachedName
                         let transport = liveDevice?.transport ?? cachedTransport
                         let isActive = currentUID == uid
-                        let isDuplicate = duplicateNames.contains(displayName)
+                        let isDuplicate = nameCounts[displayName, default: 0] > 1
                         let muteOnDisconnect = direction == .output && controller.config.muteOnDisconnectDeviceUIDs.contains(uid)
 
                         KnownDeviceRow(
@@ -272,7 +272,7 @@ private struct PriorityQueueListView: View {
         }
     }
 
-    private func computeDuplicateNames(entries: [PriorityEntry], connectedMap: [String: AudioDeviceInfo]) -> Set<String> {
+    private func countDeviceNames(entries: [PriorityEntry], connectedMap: [String: AudioDeviceInfo]) -> [String: Int] {
         var counts: [String: Int] = [:]
         for entry in entries {
             if case .device(let uid, let cachedName, _) = entry {
@@ -280,7 +280,7 @@ private struct PriorityQueueListView: View {
                 counts[name, default: 0] += 1
             }
         }
-        return Set(counts.filter { $0.value > 1 }.keys)
+        return counts
     }
 }
 
